@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TOMTECH">
+<link rel="manifest" href="manifest.webmanifest">
+<title>TOMTECH | Pomiary podlewek</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#151f30;--panel2:#202d42;--line:#34445d;--text:#f4f7fb;--muted:#a9b6c8;--blue:#3985f6;--green:#32c48d;--red:#f06b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{padding:18px 18px 12px;display:flex;justify-content:space-between;align-items:center}header h1{font-size:21px;margin:0;letter-spacing:1.5px}header small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.3px;margin-top:3px}
+main{max-width:760px;margin:auto;padding:0 14px 28px}.tabs{display:flex;gap:8px;margin:8px 0 16px}.tab{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 8px;background:var(--panel);color:var(--muted);font-weight:650}.tab.active{background:#1b3c69;border-color:var(--blue);color:white}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:13px}.card h2{font-size:17px;margin:0 0 12px}.muted{color:var(--muted);font-size:13px;line-height:1.45}.field{display:block;margin:11px 0}.field span{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}.field input,.field textarea{width:100%;border:1px solid var(--line);background:#0e1726;color:white;border-radius:11px;padding:13px;font-size:17px;outline:none}.field input:focus,.field textarea:focus{border-color:var(--blue)}
+button,.filebtn{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:700;background:var(--blue);color:white;cursor:pointer}.secondary{background:var(--panel2);border:1px solid var(--line)}.danger{background:#572b34}.full{width:100%}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
+#photoCanvas{width:100%;display:block;border-radius:12px;background:#080d15;touch-action:pan-y}.canvaswrap{position:relative;overflow:hidden;border-radius:12px;background:#080d15}.toolbar{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.tool{padding:10px 5px;background:var(--panel2);border:1px solid var(--line);font-size:12px}.tool.active{background:#1b3c69;border-color:var(--blue)}
+.step{display:flex;gap:9px;align-items:flex-start;margin:8px 0}.dot{background:#263b59;color:#9ec5ff;border-radius:50%;width:25px;height:25px;display:grid;place-items:center;flex:none;font-weight:700;font-size:12px}
+.result{display:grid;grid-template-columns:1fr 1fr;gap:9px}.metric{background:#0e1726;border:1px solid var(--line);border-radius:12px;padding:12px}.metric small{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:23px;margin-top:5px;font-variant-numeric:tabular-nums}.metric.wide{grid-column:1/-1}.green{color:#55d9a8}.notice{background:#3a3020;border:1px solid #70582c;color:#f7d99b;border-radius:12px;padding:11px;font-size:13px;line-height:1.45;margin:10px 0}
+.record{background:#0e1726;border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0}.recordtop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.recordphoto{display:block;width:100%;max-height:260px;object-fit:contain;background:#080d15;border:1px solid var(--line);border-radius:10px;margin:10px 0}.recorddate{color:var(--muted);font-size:12px;margin-top:5px}.record strong{font-size:16px}.record small{color:var(--muted)}.record .numbers{font-size:13px;color:#d4deeb;margin-top:8px;line-height:1.55}.empty{text-align:center;color:var(--muted);padding:24px 8px}
+footer{text-align:center;color:#718096;font-size:11px;padding:10px}
+</style>
+</head>
+<body>
+<header><div><h1>TOMTECH</h1><small>MEASURE • GROUT • RECORD</small></div><div style="font-size:12px;color:#a9b6c8">V 0.1</div></header>
+<main>
+<div class="tabs">
+<button class="tab active" id="newTab">Nowy pomiar</button>
+<button class="tab" id="historyTab">Historia</button>
+</div>
+
+<section id="newView">
+<div class="card">
+<h2 id="recordHeading">Stopa nr 001</h2>
+<p class="muted">Wybierz zdjęcie stopy konstrukcyjnej. Najlepiej fotografuj możliwie prostopadle do górnej powierzchni płyty, bez dużej perspektywy.</p>
+<label class="filebtn full" style="display:block;text-align:center;margin-top:12px">Zrób zdjęcie / wybierz z biblioteki<input id="photoInput" type="file" accept="image/*" capture="environment" class="hidden"></label>
+<div id="photoArea" class="hidden" style="margin-top:13px">
+<div class="canvaswrap"><canvas id="photoCanvas"></canvas></div>
+<div class="toolbar">
+<button class="tool active" data-mode="cal">1. Skala</button>
+<button class="tool" data-mode="length">2. Długość</button>
+<button class="tool" data-mode="width">3. Szerokość</button>
+</div>
+<div class="muted" id="modeHelp">Zaznacz na zdjęciu dwa punkty odcinka o znanej długości. Wymiar referencyjny musi leżeć w tej samej płaszczyźnie co mierzona płyta.</div>
+<label class="field" id="calField"><span>Znany wymiar odcinka referencyjnego (mm)</span><input id="calMm" type="number" inputmode="decimal" placeholder="np. 100" min="1" step="0.1"></label>
+<div class="row"><button class="secondary" id="undoBtn">Cofnij punkt</button><button class="secondary" id="clearBtn">Wyczyść punkty</button></div>
+<div class="muted" id="pointStatus" style="margin-top:9px">Punkty: 0/2</div>
+</div>
+</div>
+
+<div class="card">
+<h2>Wymiary stopy i szczeliny</h2>
+<div class="notice">Kalibracja zdjęcia wyznacza długość i szerokość tylko w przybliżeniu, jeśli płyta jest sfotografowana pod kątem. Wysokość szczeliny pod stopą wpisz z pomiaru bocznego lub rzeczywistego pomiaru szczelinomierzem.</div>
+<div class="row">
+<label class="field"><span>Długość (mm)</span><input id="lengthMm" type="number" inputmode="decimal" placeholder="np. 500"></label>
+<label class="field"><span>Szerokość (mm)</span><input id="widthMm" type="number" inputmode="decimal" placeholder="np. 400"></label>
+</div>
+<label class="field"><span>Wysokość szczeliny pod stopą (mm)</span><input id="gapMm" type="number" inputmode="decimal" placeholder="np. 40"></label>
+<label class="field"><span>Opis / lokalizacja (opcjonalnie)</span><input id="description" type="text" placeholder="np. Oś A-3, słup S12"></label>
+</div>
+
+<div class="card">
+<h2>Obliczone zapotrzebowanie</h2>
+<div class="result">
+<div class="metric"><small>Objętość</small><strong id="volumeOut">— l</strong></div>
+<div class="metric"><small>Sucha mieszanka</small><strong id="massOut">— kg</strong></div>
+<div class="metric"><small>Woda zarobowa</small><strong id="waterOut">— l</strong></div>
+<div class="metric"><small>Worki 25 kg</small><strong id="bagsOut">—</strong></div>
+</div>
+<p class="muted" style="margin-bottom:0">Obliczenia teoretyczne dla prostokątnej, pełnej przestrzeni pod płytą. Nie uwzględniają strat, nierówności, otworów ani przeszkód.</p>
+</div>
+<button class="full" id="saveBtn">Zapisz pomiar ze zdjęciem</button>
+<p class="muted" id="saveStatus" style="text-align:center"></p>
+</section>
+
+<section id="historyView" class="hidden">
+<div class="card">
+<div class="row"><h2 style="margin:0">Zapisane pomiary</h2><button class="secondary" id="csvBtn" style="flex:0 0 auto">Eksport CSV</button></div>
+<div id="historyList"></div>
+</div>
+</section>
+<footer>Dane pozostają w pamięci tej przeglądarki na tym urządzeniu.</footer>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const DB_NAME='tomtech-db', STORE='records';
+let db, image=null, imageW=0,imageH=0,mode='cal',points={cal:[],length:[],width:[]},scale=null;
+let editingId=null;
+const product={consumption:1.9,waterPerKg:3.25/25,bag:25,minGap:15,maxGap:100};
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE,{keyPath:'id',autoIncrement:true});req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
+function tx(mode='readonly'){return db.transaction(STORE,mode).objectStore(STORE)}
+function allRecords(){return new Promise((res,rej)=>{const r=tx().getAll();r.onsuccess=()=>res(r.result.sort((a,b)=>a.id-b.id));r.onerror=()=>rej(r.error)})}
+function nextNumber(records){return String(records.length?Math.max(...records.map(r=>r.number))+1:1).padStart(3,'0')}
+function setTab(which){$('newView').classList.toggle('hidden',which!=='new');$('historyView').classList.toggle('hidden',which!=='history');$('newTab').classList.toggle('active',which==='new');$('historyTab').classList.toggle('active',which==='history');if(which==='history')renderHistory()}
+$('newTab').onclick=()=>setTab('new');$('historyTab').onclick=()=>setTab('history');
+function resizeCanvas(){if(!image)return;const c=$('photoCanvas'),maxW=Math.min(900,$('photoArea').clientWidth||600),ratio=Math.min(1,maxW/imageW);c.width=Math.round(imageW*ratio);c.height=Math.round(imageH*ratio);draw()}
+function draw(){const c=$('photoCanvas'),ctx=c.getContext('2d');if(!image)return;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,c.width,c.height);const colors={cal:'#ffd34e',length:'#39a2ff',width:'#42dc9b'};Object.entries(points).forEach(([m,arr])=>{ctx.strokeStyle=colors[m];ctx.fillStyle=colors[m];ctx.lineWidth=3; if(arr.length===2){ctx.beginPath();ctx.moveTo(arr[0].x,arr[0].y);ctx.lineTo(arr[1].x,arr[1].y);ctx.stroke()}arr.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();ctx.font='bold 14px sans-serif';ctx.fillText(String(i+1),p.x+9,p.y-9)})})}
+function pointClick(e){const c=$('photoCanvas'),r=c.getBoundingClientRect(),x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height;points[mode].push({x,y});if(points[mode].length>2)points[mode].shift();draw();updatePoints()}
+$('photoCanvas').addEventListener('click',pointClick);
+function updatePoints(){const n=points[mode].length;$('pointStatus').textContent=`Punkty dla ${mode==='cal'?'skali':mode==='length'?'długości':'szerokości'}: ${n}/2`;if(mode==='cal'&&n===2)calcScale();if(mode==='length'&&n===2)calcDimension('length');if(mode==='width'&&n===2)calcDimension('width')}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function calcScale(){const known=parseFloat($('calMm').value),px=distance(...points.cal);if(known>0&&px>0){scale=known/px;$('modeHelp').textContent=`Skala ustawiona: ${scale.toFixed(4)} mm/piksel. Teraz zaznacz dwa punkty długości i szerokości.`}else{$('modeHelp').textContent='Wpisz znany wymiar referencyjny w mm, a następnie zaznacz ponownie dwa punkty skali.'}}
+$('calMm').addEventListener('input',()=>{if(points.cal.length===2)calcScale()});
+function calcDimension(which){if(!scale){$('modeHelp').textContent='Najpierw ustaw skalę na podstawie znanego wymiaru.';return}const mm=distance(...points[which])*scale;$(which+'Mm').value=mm.toFixed(1);calculate()}
+document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('.tool').forEach(x=>x.classList.toggle('active',x===b));$('calField').classList.toggle('hidden',mode!=='cal');$('modeHelp').textContent=mode==='cal'?'Zaznacz dwa punkty odcinka o znanej długości.':`Zaznacz dwa końce ${mode==='length'?'długości':'szerokości'} płyty. Najpierw wykonaj kalibrację.`;updatePoints()});
+$('undoBtn').onclick=()=>{points[mode].pop();draw();updatePoints()};
+$('clearBtn').onclick=()=>{points={cal:[],length:[],width:[]};scale=null;draw();updatePoints();$('modeHelp').textContent='Punkty wyczyszczone. Zacznij od kalibracji.'};
+$('photoInput').onchange=async e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f);image=new Image();image.onload=()=>{imageW=image.naturalWidth;imageH=image.naturalHeight;$('photoArea').classList.remove('hidden');points={cal:[],length:[],width:[]};scale=null;resizeCanvas();$('modeHelp').textContent='Zaznacz dwa punkty odcinka o znanej długości. Odcinek referencyjny musi być w tej samej płaszczyźnie co płyta.';URL.revokeObjectURL(url)};image.src=url};
+function calculate(){const L=+ $('lengthMm').value,W=+$('widthMm').value,H=+$('gapMm').value;if(!(L>0&&W>0&&H>0)){$('volumeOut').textContent='— l';$('massOut').textContent='— kg';$('waterOut').textContent='— l';$('bagsOut').textContent='—';return null}const volume=L*W*H/1e6,mass=volume*product.consumption*1000/1000,water=mass*product.waterPerKg; $('volumeOut').textContent=volume.toFixed(2)+' l';$('massOut').textContent=mass.toFixed(2)+' kg';$('waterOut').textContent=water.toFixed(2)+' l';$('bagsOut').textContent=(mass/product.bag).toFixed(2);return {L,W,H,volume,mass,water}}
+['lengthMm','widthMm','gapMm'].forEach(id=>$(id).addEventListener('input',calculate));
+function compressImage(img){const c=document.createElement('canvas'),max=1400,s=Math.min(1,max/img.width);c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.68)}
+$('saveBtn').onclick=async()=>{const v=calculate();if(!v){$('saveStatus').textContent='Uzupełnij długość, szerokość i wysokość szczeliny.';return}if(!image){$('saveStatus').textContent='Najpierw zrób zdjęcie lub wybierz je z biblioteki. Zdjęcie jest wymagane do zapisu pomiaru.';return}if(v.H<product.minGap||v.H>product.maxGap){$('saveStatus').textContent=`Uwaga: karta techniczna podaje zakres warstwy ${product.minGap}–${product.maxGap} mm. Sprawdź ten wymiar przed zapisem.`;return}
+const records=await allRecords();let number=editingId?null:Number(nextNumber(records));let photo=null;try{if(image)photo=compressImage(image)}catch(e){}
+const rec={number:number||editingId, L:v.L,W:v.W,H:v.H,volume:v.volume,mass:v.mass,water:v.water,description:$('description').value,photo,created:new Date().toISOString(),calibrationMmPerPx:scale};
+const req=editingId?tx('readwrite').put({...rec,id:editingId}):tx('readwrite').add(rec);
+req.onsuccess=()=>{$('saveStatus').textContent=`Zapisano pomiar nr ${String(number||editingId).padStart(3,'0')}.`;resetForm();};
+req.onerror=()=>{$('saveStatus').textContent='Nie udało się zapisać. Sprawdź wolne miejsce w telefonie.'}
+};
+function resetForm(){editingId=null;['lengthMm','widthMm','gapMm','description','calMm'].forEach(id=>$(id).value='');image=null;points={cal:[],length:[],width:[]};scale=null;$('photoArea').classList.add('hidden');$('photoInput').value='';calculate();refreshHeading()}
+async function refreshHeading(){const r=await allRecords();$('recordHeading').textContent='Stopa nr '+nextNumber(r)}
+async function renderHistory(){const r=await allRecords(),el=$('historyList');if(!r.length){el.innerHTML='<div class="empty">Nie zapisano jeszcze żadnych pomiarów.</div>';return}el.innerHTML='';r.slice().reverse().forEach(x=>{const d=document.createElement('div');d.className='record';const top=document.createElement('div');top.className='recordtop';const title=document.createElement('strong');title.textContent='Stopa nr '+String(x.number).padStart(3,'0');const date=document.createElement('small');date.textContent=new Date(x.created).toLocaleString('pl-PL');top.append(title,date);const dateLine=document.createElement('div');dateLine.className='recorddate';dateLine.textContent='Zapisano: '+new Date(x.created).toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'});d.append(top,dateLine);if(x.photo){const photo=document.createElement('img');photo.className='recordphoto';photo.src=x.photo;photo.alt='Zdjęcie stopy nr '+String(x.number).padStart(3,'0');photo.loading='lazy';d.append(photo)}else{const missing=document.createElement('small');missing.textContent='Brak zdjęcia w tym starszym rekordzie.';d.append(missing)}const nums=document.createElement('div');nums.className='numbers';nums.textContent=`${x.L} × ${x.W} × ${x.H} mm | ${x.mass.toFixed(2)} kg zaprawy | ${x.water.toFixed(2)} l wody | ${x.volume.toFixed(2)} l objętości`;d.append(nums);if(x.description){const p=document.createElement('small');p.textContent=x.description;d.append(p)}const actions=document.createElement('div');actions.className='row';actions.style.marginTop='9px';const del=document.createElement('button');del.className='secondary danger';del.textContent='Usuń';del.onclick=()=>{if(confirm('Usunąć pomiar nr '+x.number+'?')){const q=tx('readwrite').delete(x.id);q.onsuccess=renderHistory}};actions.append(del);d.append(actions);el.append(d)})}
+$('csvBtn').onclick=async()=>{const r=await allRecords();const rows=[['Numer','Data','Opis','Dlugosc_mm','Szerokosc_mm','Szczelina_mm','Objetosc_l','Zaprawa_kg','Woda_l'],...r.map(x=>[x.number,x.created,x.description,x.L,x.W,x.H,x.volume.toFixed(3),x.mass.toFixed(3),x.water.toFixed(3)])];const csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='tomtech-pomiary.csv';a.click();URL.revokeObjectURL(a.href)};
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+openDB().then(refreshHeading).catch(()=>{$('saveStatus').textContent='Przeglądarka zablokowała lokalną bazę danych. Otwórz aplikację przez bezpieczny adres HTTPS.'});
+})();
+</script>
+</body></html>

@@ -1,0 +1,4 @@
+const CACHE='tomtech-v3';
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest'])))});
+self.addEventListener('activate',e=>e.waitUntil((async()=>{const ks=await caches.keys();await Promise.all(ks.filter(k=>k.startsWith('tomtech-')&&k!==CACHE).map(k=>caches.delete(k)));await self.clients.claim()})()));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;if(r.mode==='navigate'){e.respondWith((async()=>{try{const x=await fetch(r,{cache:'no-store'});(await caches.open(CACHE)).put('./index.html',x.clone());return x}catch(_){return (await caches.match('./index.html'))||Response.error()}})());return}e.respondWith((async()=>{const c=await caches.match(r);if(c)return c;try{return await fetch(r)}catch(_){return Response.error()}})())});
